@@ -901,6 +901,41 @@ local function RestoreLayout()
     frame:SetSize(math.max(270, l[5]), l[6])
 end
 
+-- Window scale (60%-160%): Ctrl + mouse wheel over the window, or the slider
+-- in Options. The top-left corner stays where it is while scaling.
+local MIN_SCALE, MAX_SCALE = 0.6, 1.6
+
+local function ApplyScale(reposition)
+    local new = math.max(MIN_SCALE, math.min(MAX_SCALE, tonumber(Setting("scale")) or 1))
+    local old = frame:GetScale()
+    if math.abs(new - old) < 0.001 then return end
+    if reposition and frame:GetLeft() then
+        local left, top = frame:GetLeft() * old, frame:GetTop() * old
+        frame:SetScale(new)
+        frame:ClearAllPoints()
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left / new, top / new)
+        SaveLayout()
+    else
+        frame:SetScale(new)
+    end
+end
+
+local function ScaleByWheel(delta)
+    local cur = tonumber(Setting("scale")) or 1
+    local v = math.max(MIN_SCALE, math.min(MAX_SCALE, math.floor((cur + delta * 0.05) * 100 + 0.5) / 100))
+    if blizzSettings.scale then
+        blizzSettings.scale:SetValue(v) -- keeps the Options slider in sync
+    else
+        DungeonWinnerDB.settings.scale = v
+    end
+    ApplyScale(true)
+end
+
+frame:EnableMouseWheel(true)
+frame:SetScript("OnMouseWheel", function(_, delta)
+    if IsControlKeyDown() then ScaleByWheel(delta) end
+end)
+
 frame:SetScript("OnDragStart", frame.StartMoving)
 frame:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
@@ -995,6 +1030,7 @@ bar:SetScript("OnValueChanged", function(_, v) scroll:SetVerticalScroll(v) end)
 
 scroll:EnableMouseWheel(true)
 scroll:SetScript("OnMouseWheel", function(_, delta)
+    if IsControlKeyDown() then ScaleByWheel(delta) return end
     local _, max = bar:GetMinMaxValues()
     bar:SetValue(math.max(0, math.min(max, bar:GetValue() - delta * 40)))
 end)
@@ -1647,6 +1683,7 @@ board.bar:Hide()
 
 board.scroll:EnableMouseWheel(true)
 board.scroll:SetScript("OnMouseWheel", function(_, delta)
+    if IsControlKeyDown() then ScaleByWheel(delta) return end
     local _, max = board.bar:GetMinMaxValues()
     board.bar:SetValue(math.max(0, math.min(max, board.bar:GetValue() - delta * 44)))
 end)
@@ -2237,6 +2274,19 @@ local function RegisterBlizzardSettings()
             "Hides last names in the roll list and leaderboard.",
             function() Render() end)
 
+        if Settings.CreateSlider and Settings.CreateSliderOptions then
+            local scaleSetting = Settings.RegisterAddOnSetting(category, "DungeonWinner_scale", "scale", st, "number", "Window scale", 1)
+            scaleSetting:SetValueChangedCallback(function() ApplyScale(true) end)
+            local opts = Settings.CreateSliderOptions(MIN_SCALE, MAX_SCALE, 0.05)
+            if MinimalSliderWithSteppersMixin and opts.SetLabelFormatter then
+                opts:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(v)
+                    return math.floor(v * 100 + 0.5) .. "%"
+                end)
+            end
+            Settings.CreateSlider(category, scaleSetting, opts, "Makes the DungeonWinner window bigger or smaller.\nCtrl + mouse wheel over the window does the same.")
+            blizzSettings.scale = scaleSetting
+        end
+
         if Settings.CreateDropdown and Settings.CreateControlTextContainer then
             local themeSetting = Settings.RegisterAddOnSetting(category, "DungeonWinner_theme", "theme", st, "string", "Theme", "minimal")
             themeSetting:SetValueChangedCallback(function() ApplyTheme(); Render() end)
@@ -2576,6 +2626,7 @@ events:SetScript("OnEvent", function(_, event, ...)
             if st.announce67 == nil then st.announce67 = true end
             if st.openOnDungeon == nil then st.openOnDungeon = true end
             if st.collapseWon == nil then st.collapseWon = true end
+            if st.scale == nil then st.scale = 1 end
             st.minimap = st.minimap or { angle = 225 }
             if st.showMinimap == nil then st.showMinimap = not st.minimap.hide end
             st.minimap.hide = nil
@@ -2585,6 +2636,7 @@ events:SetScript("OnEvent", function(_, event, ...)
                 item.done = true
                 item.collapsed = true
             end
+            ApplyScale(false) -- before the position: saved offsets are in scaled units
             RestoreLayout()
             NormalizeSavedNames()
             DungeonWinnerDB.runs = DungeonWinnerDB.runs or {}

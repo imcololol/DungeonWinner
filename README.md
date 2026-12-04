@@ -13,6 +13,7 @@ A World of Warcraft: Forever addon that pops up when a Need / Greed / Pass roll 
 - Works in any game language (reads Blizzard's own loot text)
 - When anyone rolls a 67, everyone with DungeonWinner announces it to the group
 - Minimap button: left-click for the leaderboard, right-click for settings, shift-left-click for test rolls
+- Scale the window with Ctrl + mouse wheel (or the Window scale slider in settings)
 - Vendor / AH switch at the top of the leaderboard (AH prices need Auctionator)
 - Settings: active everywhere or only in dungeons/raids (default), show first names only, 5 window themes
 - **Leaderboard:** ranks your group by the total value of loot won on **Greed** rolls during the current dungeon run (Need wins don't count). Uses vendor prices, or Auctionator prices if you turn that on.
