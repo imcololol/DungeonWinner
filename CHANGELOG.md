@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.17.0
+
+- Fix: with lots of players (like 10 in Blackrock Spire) the leaderboard ran past the bottom of the window and under the Share button. The player list now scrolls inside the window.
+
 ## v0.16.0
 
 - Vendor / AH prices are now a sliding switch at the top of the Leaderboard tab, instead of a setting.

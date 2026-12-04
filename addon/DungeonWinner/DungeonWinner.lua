@@ -1619,10 +1619,49 @@ end)
 local RANK_COLORS = { { 1, 0.82, 0 }, { 0.8, 0.8, 0.85 }, { 0.8, 0.5, 0.25 } }
 local boardRows = {}
 
+-- The player list scrolls inside the window, so 10-player groups (UBRS)
+-- fit even when the window is short
+board.scroll = CreateFrame("ScrollFrame", nil, board)
+board.scroll:SetPoint("TOPLEFT", board, "TOPLEFT", 0, -50)
+board.scroll:SetPoint("BOTTOMRIGHT", board, "BOTTOMRIGHT", -8, 0)
+board.content = CreateFrame("Frame", nil, board.scroll)
+board.content:SetSize(200, 1)
+board.scroll:SetScrollChild(board.content)
+board.scroll:SetScript("OnSizeChanged", function(_, w) board.content:SetWidth(w) end)
+
+board.bar = CreateFrame("Slider", nil, board)
+board.bar:SetOrientation("VERTICAL")
+board.bar:SetWidth(4)
+board.bar:SetPoint("TOPRIGHT", board, "TOPRIGHT", -1, -52)
+board.bar:SetPoint("BOTTOMRIGHT", board, "BOTTOMRIGHT", -1, 2)
+board.bar.bg = board.bar:CreateTexture(nil, "BACKGROUND")
+board.bar.bg:SetAllPoints()
+board.bar.bg:SetColorTexture(1, 1, 1, 0.06)
+board.bar:SetThumbTexture("Interface\\Buttons\\WHITE8x8")
+board.bar:GetThumbTexture():SetSize(4, 30)
+board.bar:GetThumbTexture():SetVertexColor(0.25, 0.5, 0.8, 1)
+board.bar:SetMinMaxValues(0, 0)
+board.bar:SetValue(0)
+board.bar:SetScript("OnValueChanged", function(_, v) board.scroll:SetVerticalScroll(v) end)
+board.bar:Hide()
+
+board.scroll:EnableMouseWheel(true)
+board.scroll:SetScript("OnMouseWheel", function(_, delta)
+    local _, max = board.bar:GetMinMaxValues()
+    board.bar:SetValue(math.max(0, math.min(max, board.bar:GetValue() - delta * 44)))
+end)
+
+local function UpdateBoardScroll()
+    local max = math.max(0, board.content:GetHeight() - board.scroll:GetHeight())
+    board.bar:SetMinMaxValues(0, max)
+    if board.bar:GetValue() > max then board.bar:SetValue(max) end
+    board.bar:SetShown(max > 0)
+end
+
 local function GetBoardRow(i)
     local r = boardRows[i]
     if r then return r end
-    r = CreateFrame("Frame", nil, board)
+    r = CreateFrame("Frame", nil, board.content)
     r:SetHeight(22)
     r.bg = r:CreateTexture(nil, "BACKGROUND")
     r.bg:SetAllPoints()
@@ -1767,12 +1806,12 @@ local function RenderBoard()
     board.empty:SetShown(#list == 0)
     board.empty:SetText("No Greed wins yet.")
 
-    local y = 50
+    local y = 0
     for i, s in ipairs(list) do
         local r = GetBoardRow(i)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", board, "TOPLEFT", 0, -y)
-        r:SetPoint("TOPRIGHT", board, "TOPRIGHT", 0, -y)
+        r:SetPoint("TOPLEFT", board.content, "TOPLEFT", 0, -y)
+        r:SetPoint("TOPRIGHT", board.content, "TOPRIGHT", 0, -y)
         local rc = RANK_COLORS[i]
         r.rank:SetText(i .. ".")
         if rc then r.rank:SetTextColor(rc[1], rc[2], rc[3]) else r.rank:SetTextColor(0.6, 0.6, 0.6) end
@@ -1790,6 +1829,9 @@ local function RenderBoard()
         r:Show()
         y = y + 22
     end
+    board.content:SetHeight(math.max(y, 1))
+    UpdateBoardScroll()
+    C_Timer.After(0, UpdateBoardScroll) -- again once sizes have settled
     board.reset:SetShown(isCurrent or run.test) -- Reset only applies to the current board
 end
 
@@ -1840,7 +1882,10 @@ function Render()
 end
 
 frame:SetScript("OnShow", Render)
-frame:SetScript("OnSizeChanged", function() if frame:IsShown() and view == "rolls" then UpdateScrollRange() end end)
+frame:SetScript("OnSizeChanged", function()
+    if not frame:IsShown() then return end
+    if view == "rolls" then UpdateScrollRange() else UpdateBoardScroll() end
+end)
 
 ---------------------------------------------------------------------------
 -- Settings window (right-click the minimap button, or /dw settings)
@@ -2034,6 +2079,7 @@ local function ApplyTheme()
     Anchor(scroll, "TOPLEFT", 6 + p, -53 - p, "BOTTOMRIGHT", -16 - p, 16 + p)
     Anchor(bar, "TOPRIGHT", -6 - p, -55 - p, "BOTTOMRIGHT", -6 - p, 18 + p)
     bar:GetThumbTexture():SetVertexColor(ar, ag, ab, 1)
+    board.bar:GetThumbTexture():SetVertexColor(ar, ag, ab, 1)
     Anchor(board, "TOPLEFT", 6 + p, -53 - p, "BOTTOMRIGHT", -6 - p, 30 + p)
     Anchor(grip, "BOTTOMRIGHT", -2 - p, 2 + p)
 
