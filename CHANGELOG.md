@@ -2,7 +2,6 @@
 
 ## v0.17.0
 
-- The window can be scaled from 60% to 160%: hold Ctrl and use the mouse wheel over it, or use the Window scale slider in Options > AddOns > DungeonWinner.
 - Fix: with lots of players (like 10 in Blackrock Spire) the leaderboard ran past the bottom of the window and under the Share button. The player list now scrolls inside the window.
 
 ## v0.16.0
