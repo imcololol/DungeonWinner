@@ -739,19 +739,25 @@ local function GroupChannel()
     return nil
 end
 
-local function Announce67()
+local ANNOUNCE_69 = "nice"
+
+-- Send a line to group chat (party, raid or instance chat); solo, just show it to you
+local function AnnounceToGroup(text)
     local channel = GroupChannel()
     if not channel then
-        Print(ANNOUNCE_67) -- not in a group: just show it to you
+        Print(text)
         return
     end
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
-    local ok, err = pcall(send, ANNOUNCE_67, channel)
+    local ok, err = pcall(send, text, channel)
     if not ok then
-        Print(ANNOUNCE_67)
+        Print(text)
         if debugMode then Print("Couldn't send to " .. channel .. ":", tostring(err)) end
     end
 end
+
+local function Announce67() AnnounceToGroup(ANNOUNCE_67) end
+local function Announce69() AnnounceToGroup(ANNOUNCE_69) end
 
 local function HandleMessage(def, f, isTest)
     local who = def.self and playerName or GroupKey(CleanName(f.player))
@@ -776,6 +782,8 @@ local function HandleMessage(def, f, isTest)
         -- Anyone in the group rolls a 67 -> every DungeonWinner user in the group says it
         if r.roll == 67 and not isTest and Setting("announce67") then
             Announce67()
+        elseif r.roll == 69 and not isTest and Setting("announce69") then
+            Announce69()
         end
 
     elseif def.kind == "won" then
@@ -1896,7 +1904,7 @@ local UpdateMinimapButton -- defined in the minimap section below
 local RunTest             -- defined in the test section below
 
 local settings = CreateFrame("Frame", "DungeonWinnerSettings", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
-local SETTINGS_BASE_H = 388
+local SETTINGS_BASE_H = 432
 settings:SetSize(300, SETTINGS_BASE_H)
 settings:SetPoint("CENTER", 0, 80)
 settings:SetFrameStrata("DIALOG")
@@ -1986,6 +1994,11 @@ AddCheck(-298, "Collapse rolls when finished",
     function() return Setting("collapseWon") end,
     function(v) DungeonWinnerDB.settings.collapseWon = v end,
     "Folds an item's roll list once someone wins it")
+
+AddCheck(-342, "Say \"nice\" on 69s",
+    function() return Setting("announce69") end,
+    function(v) DungeonWinnerDB.settings.announce69 = v end,
+    "Tells your group \"nice\" when anyone rolls a 69")
 
 settings:SetScript("OnShow", function()
     for _, cb in ipairs(checks) do cb:SetChecked(cb.get() and true or false) end
@@ -2171,8 +2184,8 @@ themeNext:SetScript("OnClick", function() StepTheme(1) end)
 
 function PositionThemePicker()
     local p = CurrentTheme().pad
-    Anchor(themeLabel, "TOPLEFT", 16 + p, -351 - p)
-    Anchor(themeNext, "TOPRIGHT", -12 - p, -346 - p)
+    Anchor(themeLabel, "TOPLEFT", 16 + p, -395 - p)
+    Anchor(themeNext, "TOPRIGHT", -12 - p, -390 - p)
     themeBox:ClearAllPoints()
     themeBox:SetPoint("RIGHT", themeNext, "LEFT", -2, 0)
     themePrev:ClearAllPoints()
@@ -2227,6 +2240,8 @@ local function RegisterBlizzardSettings()
             function() UpdateMinimapButton() end)
         Check(st, "announce67", "Announce 67s", true,
             "When anyone in your group rolls a 67, tells your group:\n" .. ANNOUNCE_67)
+        Check(st, "announce69", "Say \"nice\" on 69s", true,
+            "When anyone in your group rolls a 69, tells your group: nice")
         Check(st, "openOnDungeon", "Open when entering a dungeon", true,
             "Shows the leaderboard when you enter a dungeon and a new run starts.\nCorpse runs back into the same dungeon don't reopen it.")
 
@@ -2575,6 +2590,7 @@ events:SetScript("OnEvent", function(_, event, ...)
             if st.activeEverywhere == nil then st.activeEverywhere = false end
             if st.theme == nil or not THEMES[st.theme] then st.theme = "minimal" end
             if st.announce67 == nil then st.announce67 = true end
+            if st.announce69 == nil then st.announce69 = true end
             if st.openOnDungeon == nil then st.openOnDungeon = true end
             if st.collapseWon == nil then st.collapseWon = true end
             st.minimap = st.minimap or { angle = 225 }
@@ -2687,11 +2703,13 @@ SlashCmdList.DUNGEONWINNER = function(msg)
         Print("Minimap button:", show and "shown" or "hidden")
     elseif msg == "test" then
         RunTest()
-    elseif msg == "67" then
+    elseif msg == "67" or msg == "69" then
         if not IsDeveloper() then
             Print("That command is for the addon developer only.")
-        else
+        elseif msg == "67" then
             Announce67()
+        else
+            Announce69()
         end
     elseif msg == "settings dump" or msg == "dump" then
         if not IsDeveloper() then
@@ -2756,7 +2774,7 @@ SlashCmdList.DUNGEONWINNER = function(msg)
         end
     elseif msg == "help" then
         if IsDeveloper() then
-            Print("/dw - toggle window | board | start [name] | stop | settings | test | clear | auto | minimap | dev: debug, 67, dump, names")
+            Print("/dw - toggle window | board | start [name] | stop | settings | test | clear | auto | minimap | dev: debug, 67, 69, dump, names")
         else
             Print("/dw - toggle window | board | settings | test | clear | auto | minimap")
         end

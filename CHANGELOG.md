@@ -2,6 +2,7 @@
 
 ## v0.18.0
 
+- New setting: Say "nice" on 69s (on by default). When anyone in the group rolls a 69, DungeonWinner says "nice" in group chat.
 - Fix: the 67 announcement showed "?" boxes in chat. It now reads ~~~ 6 7 ~~~ \\(°o°)/ ~~~ 6 7 ~~~
 
 ## v0.17.0

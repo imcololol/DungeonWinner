@@ -11,7 +11,7 @@ A World of Warcraft: Forever addon that pops up when a Need / Greed / Pass roll 
 - Hover an item to see its tooltip
 - Keeps your last 300 rolled items between sessions
 - Works in any game language (reads Blizzard's own loot text)
-- When anyone rolls a 67, everyone with DungeonWinner announces it to the group
+- When anyone rolls a 67, everyone with DungeonWinner announces it to the group (and a 69 gets a "nice")
 - Minimap button: left-click for the leaderboard, right-click for settings, shift-left-click for test rolls
 - Vendor / AH switch at the top of the leaderboard (AH prices need Auctionator)
 - Settings: active everywhere or only in dungeons/raids (default), show first names only, 5 window themes
