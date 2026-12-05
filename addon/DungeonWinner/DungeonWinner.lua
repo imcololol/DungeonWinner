@@ -729,7 +729,8 @@ local function MoneyText(copper)
 end
 
 -- Anyone rolls a 67 and the addon tells your group about it
-local ANNOUNCE_67 = "~~~ 6 7 ~~~ ┐(°o°)┌ ~~~ 6 7 ~~~"
+-- Only characters WoW's chat font has: box-drawing corners showed as "?" boxes
+local ANNOUNCE_67 = "~~~ 6 7 ~~~ \\(°o°)/ ~~~ 6 7 ~~~"
 
 local function GroupChannel()
     if LE_PARTY_CATEGORY_INSTANCE and IsInGroup(LE_PARTY_CATEGORY_INSTANCE) then return "INSTANCE_CHAT" end

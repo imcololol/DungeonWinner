@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.18.0
+
+- Fix: the 67 announcement showed "?" boxes in chat. It now reads ~~~ 6 7 ~~~ \\(°o°)/ ~~~ 6 7 ~~~
+
 ## v0.17.0
 
 - Fix: with lots of players (like 10 in Blackrock Spire) the leaderboard ran past the bottom of the window and under the Share button. The player list now scrolls inside the window.
